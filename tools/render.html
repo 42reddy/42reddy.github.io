@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<!-- Used by render_3d.py: draws stills or animation frames and leaves them in #out as data URLs. -->
+<body style="margin:0">
+<div id="a"></div><div id="b"></div>
+<pre id="out"></pre>
+<script src="../assets/vendor/three.min.js"></script>
+<script src="../assets/vendor/OrbitControls.js"></script>
+<script src="../viewers.js"></script>
+<script>
+const job = location.hash.slice(1);
+document.write(`<script src="../assets/data/${job === "cars" ? "cars" : "md"}.js"><\/script>`);
+</script>
+<script>
+const out = document.getElementById("out");
+const emit = (name, url) => out.textContent += name + " " + url + "\n";
+const host = id => document.getElementById(id);
+
+if (job === "cars") {
+  const W = 1200, H = 760;
+  const st = Viewers.stage(host("a"), 35, true);
+  st.resize(W, H);
+  const scene = Viewers.carScene(st, CARS);
+  for (const field of ["pred_velocity", "gt_velocity", "pred_pressure", "gt_pressure"]) {
+    scene.show(0, field);
+    scene.frame(field.endsWith("velocity") ? 1.55 : 1.45);
+    st.renderer.render(st.scene, st.camera);
+    emit("car_" + field, st.renderer.domElement.toDataURL("image/png"));
+  }
+}
+
+if (job === "md" || job === "md_still") {
+  const W = 440, H = 440, K = job === "md_still" ? 2 : 1;
+  const panels = [["a", null, 90, 14], ["b", "near", 36, 20]].map(([id, mode, dist, detail]) => {
+    const st = Viewers.stage(host(id), 32, true);
+    st.resize(W * K, H * K);
+    let scene = Viewers.benzeneScene(st, MD, null, detail);
+    if (mode) {
+      const ids = scene.central(7.5);
+      st.scene.children.filter(o => !o.isLight).forEach(o => st.scene.remove(o));
+      scene = Viewers.benzeneScene(st, MD, ids, detail);
+    }
+    return { st, scene, dist };
+  });
+  const sheet = document.createElement("canvas");
+  sheet.width = 2 * W * K; sheet.height = H * K;
+  const g = sheet.getContext("2d");
+  const N = job === "md_still" ? 1 : MD.nFrames;
+  for (let f = 0; f < N; f++) {
+    const swing = 0.6 + 0.35 * Math.sin(2 * Math.PI * f / N);
+    panels.forEach(({ st, scene, dist }, i) => {
+      scene.setFrame(f);
+      st.camera.position.set(Math.sin(swing), 0.45, Math.cos(swing)).normalize().multiplyScalar(dist);
+      st.camera.lookAt(0, 0, 0);
+      st.renderer.render(st.scene, st.camera);
+      g.drawImage(st.renderer.domElement, i * W * K, 0);
+    });
+    g.fillStyle = "#62666d";
+    g.font = `${13 * K}px Helvetica`;
+    g.fillText("216 molecules, periodic box", 14 * K, (H - 14) * K);
+    g.fillText("Close-up of the central molecules", (W + 14) * K, (H - 14) * K);
+    emit("f" + String(f).padStart(3, "0"), sheet.toDataURL(job === "md_still" ? "image/png" : "image/jpeg", 0.92));
+  }
+}
+document.title = "done";
+</script>
+</body>

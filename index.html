@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chandramouli Reddy — Selected Work</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+
+
+<main class="wrap">
+
+<section class="cover">
+  <h1>Chandramouli Reddy</h1>
+  <p class="disciplines">MSc Computational Science<br>BE Mechanical Engineering</p>
+  <div class="contact">
+    <a href="mailto:42reddy@gmail.com">42reddy@gmail.com</a>
+  </div>
+
+  <ol class="index">
+    <li><a href="#girsanov"><span class="n">01</span><span class="t">Girsanov path reweighting for rare-event dynamics</span><span class="f">Statistical mechanics · M.Sc. thesis</span><span class="y">2025</span></a></li>
+    <li><a href="#gatr"><span class="n">02</span><span class="t">Geometric Algebra Transformer for crystals</span><span class="f">Geometric deep learning · Materials Project</span><span class="y">2026</span></a></li>
+    <li><a href="#fno"><span class="n">03</span><span class="t">Fourier neural operator for 2D incompressible flow</span><span class="f">Operator learning · CFD</span><span class="y">2025</span></a></li>
+    <li><a href="#transolver"><span class="n">04</span><span class="t">Geometry-aware Transolver for car aerodynamics</span><span class="f">Neural surrogates · ShapeNetCar</span><span class="y">2026</span></a></li>
+    <li><a href="#md"><span class="n">05</span><span class="t">A molecular dynamics engine for liquid benzene</span><span class="f">Scientific computing · C++</span><span class="y">2026</span></a></li>
+  </ol>
+</section>
+
+<!-- ================================================================ 01 -->
+<section class="project" id="girsanov">
+  <div class="phead">
+    <div class="num">01</div>
+    <div><h2>Girsanov path reweighting for rare-event dynamics</h2>
+    <p class="tags">M.Sc. thesis · Freie Universität Berlin · Langevin dynamics · Markov state models</p></div>
+  </div>
+
+  <div class="intro">
+    <!-- DESCRIPTION 01: replace the paragraph, then remove the class "todo" -->
+    <div class="description todo">
+      <p>Your description. Suggested points: why rare events are hard to sample; what reweighting recovers that a biased simulation loses; which integrators you derived factors for; your main finding.</p>
+    </div>
+    <dl class="spec">
+      <div><dt>Problem</dt><dd>Equilibrium and kinetics of a target potential from trajectories run on a different one</dd></div>
+      <div><dt>Integrators</dt><dd>Euler–Maruyama (overdamped); ABO, ABOBA, AOBOA, BAOAB, OBABO (underdamped)</dd></div>
+      <div><dt>Analysis</dt><dd>Reweighted Markov state models, eigenvectors, implied timescales</dd></div>
+      <div><dt>Stack</dt><dd>Python, NumPy; potentials and integrator steps from KineticsSandbox (Keller group)</dd></div>
+    </dl>
+  </div>
+
+  <div class="figures">
+    <figure>
+      <div class="plate"><img src="assets/girsanov.svg" alt="Simulated and target double-well potentials; reweighted density matching the Boltzmann curve; reweighted implied timescale matching a direct run."></div>
+      <figcaption><b>Fig. 1.1</b>A low-barrier run (k = 3 kJ/mol) reweighted to a high-barrier target (k = 7.5 kJ/mol), V(x) = k(x² − 1)². The reweighted slowest timescale, about 82 ps, agrees with direct simulation of the target; the unweighted run gives 29 ps. Overdamped scheme, 2,000 walkers × 2 ns. Illustration computed for this portfolio.</figcaption>
+    </figure>
+  </div>
+
+  <div class="method">
+    <div>
+      <h3>The path weight</h3>
+      <div class="eq"><math display="block">
+        <mi>W</mi><mo>=</mo>
+        <msup><mi>e</mi><mrow><mo>−</mo><mi>β</mi><mo>[</mo><msub><mi>V</mi><mtext>tar</mtext></msub><mo>−</mo><msub><mi>V</mi><mtext>sim</mtext></msub><mo>]</mo><mo>(</mo><msub><mi>x</mi><mn>0</mn></msub><mo>)</mo></mrow></msup>
+        <mspace width="0.2em"/>
+        <mi>exp</mi><mrow><mo>(</mo><mo>−</mo><munder><mo>∑</mo><mi>k</mi></munder><msub><mi>η</mi><mi>k</mi></msub><mi>Δ</mi><msub><mi>η</mi><mi>k</mi></msub><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><munder><mo>∑</mo><mi>k</mi></munder><mi>Δ</mi><msubsup><mi>η</mi><mi>k</mi><mn>2</mn></msubsup><mo>)</mo></mrow>
+      </math></div>
+      <p>A Boltzmann factor for the starting point times the likelihood ratio of the noise sequence along the path.</p>
+    </div>
+    <div>
+<pre><code># weight of the path starting at frame i
+M[i] = np.exp((V_sim.potential(X[i]) - V_tar.potential(X[i])) / (kb * T)) \
+     * np.exp(-np.sum(eta_ * delta_eta_)) \
+     * np.exp(-0.5 * np.sum(delta_eta_ ** 2))
+
+# reweighted, symmetrised transition counts
+count_matrix[path[0], path[-1]] += M[i]</code></pre>
+      <p class="src">underdamped.py (condensed)</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 02 -->
+<section class="project" id="gatr">
+  <div class="phead">
+    <div class="num">02</div>
+    <div><h2>Geometric Algebra Transformer for crystals</h2>
+    <p class="tags">Materials Project · Projective geometric algebra · E(3)-equivariant transformer</p></div>
+  </div>
+
+  <div class="intro">
+    <!-- DESCRIPTION 02 -->
+    <div class="description todo">
+      <p>Your description. Suggested points: why represent crystals as multivectors; what you implemented yourself; why equivariance matters for predicting crystal properties; what you learned.</p>
+    </div>
+    <dl class="spec">
+      <div><dt>Algebra</dt><dd>G(3,0,1), 16-component multivectors; product tables via <i>kingdon</i></dd></div>
+      <div><dt>Layers</dt><dd>Linear, layer norm, gated GELU, distance-aware attention, sparse geometric product and join</dd></div>
+      <div><dt>Symmetry</dt><dd>E(3)-equivariant layers, invariant property prediction; verified by test</dd></div>
+      <div><dt>Targets</dt><dd>Formation energy per atom</dd></div>
+    </dl>
+  </div>
+
+  <div class="figures">
+    <figure>
+      <div class="plate narrow"><img src="assets/gatr_product.svg" alt="16 by 16 table of the geometric product of projective geometric algebra, coloured by sign."></div>
+      <figcaption><b>Fig. 2.1</b>The geometric product of G(3,0,1): row blade times column blade, coloured by sign, with blocks separating grades. The degenerate direction e0² = 0 produces the empty cells.</figcaption>
+    </figure>
+    <figure>
+      <div class="plate"><img src="assets/gatr_equivariance.svg" alt="Under rotation and translation the predicted property stays fixed and the multivector features transform with the input, both to float precision."></div>
+      <figcaption><b>Fig. 2.2</b>Symmetry test. Top: the predicted property is invariant, while a plain network on raw coordinates is not; the dashed line shows that the GATr still responds when a single atom moves. Bottom: the multivector features are equivariant, changing with the crystal yet matching the transformed originals to single precision. All models have random weights: the symmetry comes from the architecture, not from training.</figcaption>
+    </figure>
+    <figure>
+      <div class="plate"><img src="assets/gatr_parity.svg" alt="Predicted against true formation energy for 14,041 crystals, clustered along the diagonal, and a histogram of absolute error with a mean of 0.119 eV per atom."></div>
+      <figcaption><b>Fig. 2.3</b>Formation energy per atom on 14,041 validation crystals from the Materials Project: mean absolute error 0.119 eV/atom, R² 0.96. The same split selected the best checkpoint. The largest errors are mostly underestimates for crystals with high formation energy.</figcaption>
+    </figure>
+  </div>
+
+  <div class="method">
+    <div>
+      <h3>Equivariance</h3>
+      <div class="eq"><math display="block">
+        <mi>f</mi><mo>(</mo><mi>u</mi><mi>x</mi><msup><mi>u</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>)</mo>
+        <mo>=</mo>
+        <mi>u</mi><mspace width="0.15em"/><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mspace width="0.15em"/><msup><mi>u</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup>
+      </math></div>
+      <p>Rotations, translations and reflections act on multivectors by the sandwich product with a versor u. Every layer commutes with it, so the features transform with the crystal and the scalar prediction does not change.</p>
+    </div>
+    <div>
+<pre><code># signed complement: blade i pairs with blade 15 - i
+def dual(x):
+    return (x * DUAL_SIGNS).flip(-1)
+
+def undual(x):
+    return x.flip(-1) * DUAL_SIGNS
+
+# equivariant join, oriented by a pseudoscalar
+def equi_join(x, y, z):
+    wedge = outer_product(dual(x), dual(y))
+    return z[..., 15:16] * undual(wedge)</code></pre>
+      <p class="src">GeoBiLinear.py (condensed)</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 03 -->
+<section class="project" id="fno">
+  <div class="phead">
+    <div class="num">03</div>
+    <div><h2>Fourier neural operator for 2D incompressible flow</h2>
+    <p class="tags">Operator learning · Own finite-difference solver · Flow past obstacles</p></div>
+  </div>
+
+  <div class="intro">
+    <!-- DESCRIPTION 03 -->
+    <div class="description todo">
+      <p>Your description. Suggested points: the operator being learned; how you generated the data; where the surrogate is accurate and where it fails.</p>
+    </div>
+    <dl class="spec">
+      <div><dt>Input</dt><dd>Obstacle mask, inlet velocity, viscosity on a 128 × 256 grid</dd></div>
+      <div><dt>Output</dt><dd>Velocity field (u, v)</dd></div>
+      <div><dt>Data</dt><dd>Pressure-projection solver written in NumPy; circular and elliptical obstacles; Re ≲ 1.4</dd></div>
+      <div><dt>Model</dt><dd>10 Fourier blocks, width 32, 64 modes; 42.0 M parameters</dd></div>
+    </dl>
+  </div>
+
+  <div class="stats">
+    <div><strong>0.070</strong><span>relative L² error, velocity, 10 evaluation cases</span></div>
+    <div><strong>0.267</strong><span>relative vorticity error</span></div>
+    <div><strong>≈ 100×</strong><span>faster than the NumPy solver, both on the same CPU</span></div>
+  </div>
+
+  <div class="figures">
+    <figure>
+      <div class="plate"><img src="assets/fno_overview.svg" alt="Obstacle mask, inlet velocity and viscosity pass through a lifting layer, ten Fourier blocks and a projection to give the two velocity components; the surrogate takes under a second against tens of seconds for the solver."></div>
+      <figcaption><b>Fig. 3.1</b>The surrogate at a glance: it maps the problem setup straight to the steady velocity field, skipping the 12,000 time steps of the solver. Timings are for one case on a laptop CPU.</figcaption>
+    </figure>
+    <figure>
+      <div class="plate"><img src="assets/fno_tracers.webp" alt="Animated tracer particles flowing past a cylinder, carried by the solver velocity field on the left and by the neural operator field on the right."></div>
+      <figcaption><b>Fig. 3.2</b>Tracers carried by the solver field (left) and the predicted field (right), from the same starting points; the median-error case of the ten. <span class="downloads">Download: <a href="assets/fno_tracers.gif" download>GIF</a> · <a href="assets/fno_tracers.webp" download>WebP</a></span></figcaption>
+    </figure>
+    <figure>
+      <div class="plate"><img src="assets/fno_fields.png" alt="Streamwise velocity u from the solver and the neural operator with absolute error, for the best, median and worst of ten cases."></div>
+      <figcaption><b>Fig. 3.3</b>Streamwise velocity u for the best, median and worst of the ten evaluation cases, ranked by the error on both components. Colour scales are set per row.</figcaption>
+    </figure>
+    <figure>
+      <div class="plate"><img src="assets/fno_fields_v.png" alt="Cross-stream velocity v from the solver and the neural operator with absolute error, for the same three cases."></div>
+      <figcaption><b>Fig. 3.4</b>Cross-stream velocity v for the same three cases, red upward and blue downward. Its relative error is several times that of u. In the error column the darkest shade means 25 % of the row maximum or more.</figcaption>
+    </figure>
+  </div>
+
+  <div class="method">
+    <div>
+      <h3>Spectral convolution</h3>
+      <div class="eq"><math display="block">
+        <msub><mi>v</mi><mrow><mi>l</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mi>σ</mi><mrow><mo>(</mo><mi>W</mi><msub><mi>v</mi><mi>l</mi></msub><mo>+</mo><msup><mi mathvariant="script">F</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>[</mo><msub><mi>R</mi><mi>l</mi></msub><mo>·</mo><mi mathvariant="script">F</mi><msub><mi>v</mi><mi>l</mi></msub><mo>]</mo><mo>)</mo></mrow>
+      </math></div>
+      <p>Learned complex weights act on the retained Fourier modes; a pointwise convolution carries the local part.</p>
+    </div>
+    <div>
+<pre><code>x_ft = torch.fft.rfft2(x, norm="ortho")
+out_ft[:, :, :self.modes, :self.modes] = torch.einsum(
+    "bixy,ioxy->boxy",
+    x_ft[:, :, :self.modes, :self.modes], self.weights)
+
+return torch.fft.irfft2(out_ft, s=(H, W), norm="ortho") + self.w(x)</code></pre>
+      <p class="src">FNO.py (condensed)</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 04 -->
+<section class="project" id="transolver">
+  <div class="phead">
+    <div class="num">04</div>
+    <div><h2>Geometry-aware Transolver for car aerodynamics</h2>
+    <p class="tags">Neural PDE surrogate · ShapeNet-Car · Physics attention</p></div>
+  </div>
+
+  <div class="intro">
+    <!-- DESCRIPTION 04 -->
+    <div class="description todo">
+      <p>Your description. Suggested points: why attention over learned slices suits unstructured meshes; what your geometry context and local ball queries add; why drag ranking matters to a designer; the deployed app.</p>
+    </div>
+    <dl class="spec">
+      <div><dt>Input</dt><dd>Point cloud with signed distance and direction (6,144 points per car)</dd></div>
+      <div><dt>Output</dt><dd>Velocity field and surface pressure</dd></div>
+      <div><dt>Model</dt><dd>12 blocks, 8 heads, 96 slices, multi-scale ball queries; 35.6 M parameters</dd></div>
+      <div><dt>Split</dt><dd>789 training cars, 100 held-out test cars</dd></div>
+      <div><dt>Builds on</dt><dd>Transolver (Wu et al., ICML 2024) and NVIDIA PhysicsNeMo GeoTransolver, re-implemented in PyTorch</dd></div>
+    </dl>
+  </div>
+
+  <div class="stats">
+    <div><strong>10.6 %</strong><span>surface-pressure relative L², mean of 100 test cars</span></div>
+    <div><strong>5.4 %</strong><span>velocity relative L²</span></div>
+    <div><strong>0.940</strong><span>Spearman rank correlation of drag coefficient</span></div>
+  </div>
+
+  <div class="figures">
+    <figure>
+      <div class="plate viewer" id="car-viewer"></div>
+      <div class="plate stills">
+        <figure><img src="assets/car_pred_velocity.png" alt="Predicted velocity streamlines around a car."><span>Predicted velocity</span></figure>
+        <figure><img src="assets/car_gt_velocity.png" alt="Solver velocity streamlines around the same car."><span>Solver velocity</span></figure>
+        <figure><img src="assets/car_pred_pressure.png" alt="Predicted surface pressure."><span>Predicted pressure</span></figure>
+        <figure><img src="assets/car_gt_pressure.png" alt="Solver surface pressure."><span>Solver pressure</span></figure>
+      </div>
+      <figcaption><b>Fig. 4.1</b>Flow streamlines and surface pressure on held-out test cars, prediction against solver. <span class="screen-only">Drag to rotate; click, then scroll, to zoom. </span>Colour scales are set per car and field.</figcaption>
+    </figure>
+    <figure>
+      <div class="plate"><img src="assets/car_stats.svg" alt="Predicted against true drag coefficient, and histogram of per-car pressure error."></div>
+      <figcaption><b>Fig. 4.2</b>All 100 test cars. Drag is pressure (form) drag integrated over a reconstructed surface; the data contain no wall-shear stress.</figcaption>
+    </figure>
+  </div>
+
+  <div class="method">
+    <div>
+      <h3>Slice, attend, deslice</h3>
+      <p>N points are pooled into S ≪ N learned tokens. Attention runs among tokens and against a geometry context, a learned gate mixes the two, and the same weights map the result back to the points.</p>
+    </div>
+    <div>
+<pre><code>slice_weights, slice_token = _slice_encode(x_mid, fx_mid, ...)
+
+q = self.to_q(slice_token)
+k, v      = self.to_k(slice_token), self.to_v(slice_token)
+self_out  = (q @ k.transpose(-1, -2) * self.scale).softmax(-1) @ v
+cross_out = (q @ self.to_k_ctx(context).transpose(-1, -2)
+             * self.scale).softmax(-1) @ self.to_v_ctx(context)
+
+w   = torch.sigmoid(self.mix_gate)
+out = torch.einsum("bhsd,bhns->bhnd",
+                   w * self_out + (1 - w) * cross_out, slice_weights)</code></pre>
+      <p class="src">geotransolver/geotransolver.py (condensed)</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 05 -->
+<section class="project" id="md">
+  <div class="phead">
+    <div class="num">05</div>
+    <div><h2>A molecular dynamics engine for liquid benzene</h2>
+    <p class="tags">C++ from scratch · Langevin dynamics · Atomistic force field</p></div>
+  </div>
+
+  <div class="intro">
+    <!-- DESCRIPTION 05 -->
+    <div class="description todo">
+      <p>Your description. Suggested points: why write an engine yourself; the force field and integrator; how you validated it; what comes next.</p>
+    </div>
+    <dl class="spec">
+      <div><dt>System</dt><dd>216 flexible benzene molecules (2,592 atoms), periodic box, 298 K</dd></div>
+      <div><dt>Force field</dt><dd>OPLS-AA-style bonds, angles, torsions, Lennard-Jones and partial charges</dd></div>
+      <div><dt>Integrator</dt><dd>BAOAB Langevin splitting, 1 fs time step</dd></div>
+      <div><dt>Non-bonded</dt><dd>Ewald electrostatics, Lennard-Jones to 10 Å, scaled 1–4 pairs, Verlet neighbour lists</dd></div>
+      <div><dt>Run</dt><dd>21 ps equilibration, 84 ps production, fixed volume</dd></div>
+      <div><dt>Observables</dt><dd>Radial distribution functions, MSD, velocity autocorrelation</dd></div>
+    </dl>
+  </div>
+
+  <div class="stats">
+    <div><strong>8.3</strong><span>kcal/mol heat of vaporisation estimated from the run (measured ≈ 8.1)</span></div>
+    <div><strong>298 ± 5 K</strong><span>temperature over the production run</span></div>
+    <div><strong>10⁻⁹</strong><span>relative error of the forces against the energy gradient</span></div>
+  </div>
+
+  <div class="figures">
+    <figure>
+      <div class="plate"><img src="assets/md_engine.svg" alt="Bond and angle terms inside a benzene molecule, Lennard-Jones and Coulomb interactions between molecules, and the BAOAB time step."></div>
+      <figcaption><b>Fig. 5.1</b>The engine at a glance: what is computed within and between molecules, and the order of operations in one time step.</figcaption>
+    </figure>
+    <figure>
+      <div class="plate viewer" id="md-viewer"></div>
+      <div class="plate stills wide"><img src="assets/md_still.png" alt="The periodic box of 216 benzene molecules and a close-up of the central ones."></div>
+      <figcaption><b>Fig. 5.2</b>The simulated trajectory: 216 benzene molecules in a periodic box (9 ps of the production run). A few molecules are coloured so they can be followed. <span class="screen-only">Drag to rotate. </span><span class="downloads">Download the animation: <a href="assets/md_benzene.gif" download>GIF</a> · <a href="assets/md_benzene.webp" download>WebP</a></span></figcaption>
+    </figure>
+    <figure>
+      <div class="plate"><img src="assets/md_melting.svg" alt="Orientational order of the rings against time, the ring-centre distribution at the start and end of the run, and ring alignment against distance."></div>
+      <figcaption><b>Fig. 5.3</b>From an ordered start to a disordered liquid. The common ring axis of the starting lattice is lost during equilibration and its peaks give way to a smooth liquid profile. The closest neighbours stack parallel; around 5–6 Å there is only a slight tendency towards perpendicular neighbours.</figcaption>
+    </figure>
+    <figure>
+      <div class="plate"><img src="assets/md_rdf.svg" alt="Radial distribution functions for C-C, C-H and H-H. With all pairs, sharp bond peaks dominate; between different molecules only, the curves show a broad first shell that settles to one."></div>
+      <figcaption><b>Fig. 5.4</b>Atom–atom pair correlation functions over the production run. Left: all pairs, with sharp peaks at the C–H (1.09 Å) and C–C (1.40 Å) bond lengths. Right: pairs in different molecules only, showing a broad C–C first shell near 5–6 Å and only weak structure beyond, as expected of a liquid.</figcaption>
+    </figure>
+  </div>
+
+  <div class="method">
+    <div>
+      <h3>BAOAB splitting</h3>
+      <div class="eq"><math display="block">
+        <mi>v</mi><mo>←</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>γ</mi><mi>Δ</mi><mi>t</mi></mrow></msup><mi>v</mi><mo>+</mo><msqrt><mrow><mfrac><mrow><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi></mrow><mi>m</mi></mfrac><mo>(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>γ</mi><mi>Δ</mi><mi>t</mi></mrow></msup><mo>)</mo></mrow></msqrt><mspace width="0.2em"/><mi>R</mi>
+      </math></div>
+      <p>The exact Ornstein–Uhlenbeck update (O) sits between half-step drifts (A) and force kicks (B).</p>
+    </div>
+    <div>
+<pre><code>B_step(sys, dt_half);        // half kick
+A_step(sys, dt_half);        // half drift
+O_step(sys, dt, T);          // friction + noise
+A_step(sys, dt_half);        // half drift
+sys.apply_periodic_bc();
+sys.compute_forces();
+if (ewald) ewald-&gt;compute_forces(sys);
+B_step(sys, dt_half);        // half kick</code></pre>
+      <p class="src">md_sim/src/Integrator.cpp (condensed)</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">Chandramouli Reddy · Berlin · <a href="mailto:42reddy@gmail.com">42reddy@gmail.com</a></div>
+</footer>
+
+<script src="assets/vendor/three.min.js"></script>
+<script src="assets/vendor/OrbitControls.js"></script>
+<script src="viewers.js"></script>
+<script>
+// load each data set only when its figure is close; if 3D fails, the still images stay
+[["car-viewer", "cars", "CARS", "carViewer"], ["md-viewer", "md", "MD", "mdViewer"]].forEach(([id, file, name, build]) => {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const watcher = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    watcher.disconnect();
+    const script = document.createElement("script");
+    script.src = "assets/data/" + file + ".js";
+    script.onload = () => {
+      try {
+        root.classList.add("on");
+        Viewers[build](root, window[name]);
+      } catch (error) {
+        console.error(error);
+        root.classList.remove("on");
+        root.replaceChildren();
+      }
+    };
+    document.body.appendChild(script);
+  }, { rootMargin: "800px" });
+  watcher.observe(root.parentElement);   // root itself is display:none until it starts
+});
+</script>
+</body>
+</html>
