@@ -37,9 +37,11 @@
   </div>
 
   <div class="intro">
-    <!-- DESCRIPTION 01: replace the paragraph, then remove the class "todo" -->
-    <div class="description todo">
-      <p>Your description. Suggested points: why rare events are hard to sample; what reweighting recovers that a biased simulation loses; which integrators you derived factors for; your main finding.</p>
+    <!-- DESCRIPTION 01 -->
+    <div class="description">
+      <p>Molecular dynamics (MD) simulations face a significant limitation in capturing processes that occur on timescales far beyond those of typical molecular motions. Existing enhanced sampling methods, such as importance sampling or temperature modification, improve the exploration of rare states, but they alter the dynamics and therefore do not directly provide information on transition paths or reaction kinetics of the original system.</p>
+      <p><a href="https://doi.org/10.1021/acs.jpcb.4c01702">Girsanov path reweighting</a><sup class="cite"><a href="#ref-1">[1]</a></sup> addresses this limitation by reweighting the path probabilities of molecular trajectories simulated under a biased potential, thereby recovering the dynamics under the true potential. The method requires the ratio of the path probability under the true potential to that under the biased potential. This ratio depends on the integrator of choice, and it is computed on the fly during the simulation.</p>
+      <p>Markov state models are then constructed from the biased trajectories and their path probability ratios, and the slowest dynamical processes are identified from the dominant eigenvectors of the reweighted transition matrix.</p>
     </div>
     <dl class="spec">
       <div><dt>Problem</dt><dd>Equilibrium and kinetics of a target potential from trajectories run on a different one</dd></div>
@@ -90,11 +92,14 @@ count_matrix[path[0], path[-1]] += M[i]</code></pre>
 
   <div class="intro">
     <!-- DESCRIPTION 02 -->
-    <div class="description todo">
-      <p>Your description. Suggested points: why represent crystals as multivectors; what you implemented yourself; why equivariance matters for predicting crystal properties; what you learned.</p>
+    <div class="description">
+      <p>The formation energy of a crystal, a measure of its thermodynamic stability, is, like several other scalar properties, invariant under translation, rotation and reflection of the structure. One way to encode this symmetry in a neural network is to build features that are strictly invariant, such as interatomic distances and angles. Another is to present the network with many rotated and translated copies of each structure and let it learn the symmetry statistically.</p>
+      <p>The <a href="https://arxiv.org/abs/2305.18415">Geometric Algebra Transformer (GATr)</a><sup class="cite"><a href="#ref-2">[2]</a></sup> achieves three important goals: it enforces the 3D symmetries by construction, represents multiple types of geometric objects, and retains the scalability of a Transformer. It does this through geometric algebra: instead of treating coordinates, vectors and other quantities as unrelated numbers, it represents them as 16 dimensional multivectors, whose basis blades and their combinations encode points, vectors, planes, volumes and other geometric elements.</p>
+      <p>The linear layers are constrained so that these components can interact only in geometrically consistent (equivariant) ways. The geometric product and the join are the algebra’s operations for combining objects; the join of two points, for example, is the line through them. This is how the network constructs new geometric features from existing ones.</p>
+      <p>Trained on data from the Materials Project, the model reached a mean absolute error of 0.12 eV per atom and an R² of 0.96 on about 14,000 validation crystals.</p>
     </div>
     <dl class="spec">
-      <div><dt>Algebra</dt><dd>G(3,0,1), 16-component multivectors; product tables via <i>kingdon</i></dd></div>
+      <div><dt>Algebra</dt><dd>G(3,0,1), 16 component multivectors; product tables via <i>kingdon</i></dd></div>
       <div><dt>Layers</dt><dd>Linear, layer norm, gated GELU, distance-aware attention, sparse geometric product and join</dd></div>
       <div><dt>Symmetry</dt><dd>E(3)-equivariant layers, invariant property prediction; verified by test</dd></div>
       <div><dt>Targets</dt><dd>Formation energy per atom</dd></div>
@@ -153,13 +158,15 @@ def equi_join(x, y, z):
 
   <div class="intro">
     <!-- DESCRIPTION 03 -->
-    <div class="description todo">
-      <p>Your description. Suggested points: the operator being learned; how you generated the data; where the surrogate is accurate and where it fails.</p>
+    <div class="description">
+      <p>Numerical solution of the incompressible Navier Stokes equations requires many small time steps and repeated pressure solves, which becomes expensive when many geometries or flow conditions must be evaluated. A <a href="https://arxiv.org/abs/2010.08895">Fourier neural operator (FNO)</a><sup class="cite"><a href="#ref-3">[3]</a></sup> instead learns the mapping from the problem setup to the solution. Each of its layers applies learned weights to a truncated set of Fourier modes, which captures global interactions across the domain, while a pointwise convolution carries the local part.</p>
+      <p>Here, the model maps the obstacle mask, inlet velocity and viscosity directly to the steady velocity field around circular and elliptical obstacles. The training data were generated with a finite difference pressure projection solver written in NumPy. On ten evaluation cases, the surrogate reached a relative L² error of 0.070 in velocity and was about 100 times faster than the solver on the same CPU. The vorticity error is considerably larger (0.267), showing that velocity gradients are reproduced less accurately than the velocity itself.</p>
+      <p>This is a comparatively easy prediction problem: all cases are steady, laminar flows at Reynolds numbers of order one, where the solution varies smoothly with the input parameters. The model was not tested at higher Reynolds numbers, where thin boundary layers, flow separation and unsteady vortex shedding would make the task substantially harder, and these results should not be extrapolated to such regimes.</p>
     </div>
     <dl class="spec">
       <div><dt>Input</dt><dd>Obstacle mask, inlet velocity, viscosity on a 128 × 256 grid</dd></div>
       <div><dt>Output</dt><dd>Velocity field (u, v)</dd></div>
-      <div><dt>Data</dt><dd>Pressure-projection solver written in NumPy; circular and elliptical obstacles; Re ≲ 1.4</dd></div>
+      <div><dt>Data</dt><dd>Pressure projection solver written in NumPy; circular and elliptical obstacles; Re ≲ 1.4</dd></div>
       <div><dt>Model</dt><dd>10 Fourier blocks, width 32, 64 modes; 42.0 M parameters</dd></div>
     </dl>
   </div>
@@ -219,14 +226,16 @@ return torch.fft.irfft2(out_ft, s=(H, W), norm="ortho") + self.w(x)</code></pre>
 
   <div class="intro">
     <!-- DESCRIPTION 04 -->
-    <div class="description todo">
-      <p>Your description. Suggested points: why attention over learned slices suits unstructured meshes; what your geometry context and local ball queries add; why drag ranking matters to a designer; the deployed app.</p>
+    <div class="description">
+      <p>Aerodynamic simulation data are typically defined on large, unstructured meshes, on which standard self attention is impractical because its cost grows quadratically with the number of points. The <a href="https://arxiv.org/abs/2402.02366">Transolver</a><sup class="cite"><a href="#ref-4">[4]</a></sup> architecture addresses this through Physics-Attention. Each point is softly assigned to a small set of learned slices, intended to group points in similar physical states, irrespective of their position on the mesh. The features in each slice are aggregated, as a weighted average, into a single physics aware token. Attention is computed among these tokens, and the result is mapped back to the points with the same assignment weights, a step known as deslicing.</p>
+      <p>For N points, M slices and C channels, this costs O(NMC + M²C), which is linear in the number of points when M is fixed and much smaller than N.</p>
+      <p>This formulation is well suited to the ShapeNetCar data, where each case is an irregular point cloud covering both the car surface and the surrounding air. No regular grid or interpolation is needed, and 6,144 points are summarised by 96 tokens in each attention head. Since all cases share the same inflow condition and differ only in shape, the model is further supplied with geometric information: a shared geometry context that the tokens attend to, and local ball queries that describe the neighbourhood of each point. The ball queries are computed by a pairwise distance search, so the full model, unlike Physics Attention itself, does not scale linearly with the number of points.</p>
     </div>
     <dl class="spec">
       <div><dt>Input</dt><dd>Point cloud with signed distance and direction (6,144 points per car)</dd></div>
       <div><dt>Output</dt><dd>Velocity field and surface pressure</dd></div>
       <div><dt>Model</dt><dd>12 blocks, 8 heads, 96 slices, multi-scale ball queries; 35.6 M parameters</dd></div>
-      <div><dt>Split</dt><dd>789 training cars, 100 held-out test cars</dd></div>
+      <div><dt>Split</dt><dd>789 training cars, 100 held out test cars</dd></div>
       <div><dt>Builds on</dt><dd>Transolver (Wu et al., ICML 2024) and NVIDIA PhysicsNeMo GeoTransolver, re-implemented in PyTorch</dd></div>
     </dl>
   </div>
@@ -286,8 +295,10 @@ out = torch.einsum("bhsd,bhns->bhnd",
 
   <div class="intro">
     <!-- DESCRIPTION 05 -->
-    <div class="description todo">
-      <p>Your description. Suggested points: why write an engine yourself; the force field and integrator; how you validated it; what comes next.</p>
+    <div class="description">
+      <p>Molecular dynamics (MD) simulates the motion of atoms by numerically integrating their equations of motion. At every time step, the forces are obtained as the negative gradient of a potential energy function, or force field, which consists of bonded terms (bonds, angles and torsions) and non-bonded terms (Lennard-Jones and Coulomb interactions). Positions and velocities are then advanced by a small time step. Here, a Langevin thermostat maintains the temperature, periodic boundary conditions mimic a bulk liquid, and physical properties are computed as averages over the trajectory.</p>
+      <p>The Coulomb interaction requires special treatment. It decays only as 1/r, so in a periodic system each charge interacts appreciably with distant charges and with their periodic images. Truncating it at a cutoff introduces artefacts, while the direct sum over all images converges slowly and only conditionally.</p>
+      <p><a href="https://doi.org/10.1002/andp.19213690304">Ewald summation</a><sup class="cite"><a href="#ref-5">[5]</a></sup> resolves this by splitting the interaction into two rapidly converging parts, 1/r = erfc(αr)/r + erf(αr)/r. Physically, each point charge is surrounded by a Gaussian screening cloud of opposite charge, and the effect of these clouds is then compensated. The first, short-ranged term is summed directly in real space within a cutoff. The second, smooth term is summed in reciprocal space as a Fourier series involving the structure factor S(k) = Σ<sub>i</sub> q<sub>i</sub> e<sup>ik·r<sub>i</sub></sup>. Finally, the interaction of each charge with its own screening cloud is subtracted, along with the excess contribution from excluded and scaled intramolecular pairs. The parameter α sets the balance between the real- and reciprocal-space sums.</p>
     </div>
     <dl class="spec">
       <div><dt>System</dt><dd>216 flexible benzene molecules (2,592 atoms), periodic box, 298 K</dd></div>
@@ -345,6 +356,17 @@ B_step(sys, dt_half);        // half kick</code></pre>
       <p class="src">md_sim/src/Integrator.cpp (condensed)</p>
     </div>
   </div>
+</section>
+
+<section class="references" id="references">
+  <h3>References</h3>
+  <ol>
+    <li id="ref-1">Schäfer, J.-L., &amp; Keller, B. G. (2024). Implementation of Girsanov reweighting in OpenMM and Deeptime. <i>The Journal of Physical Chemistry B</i>, 128(25), 6014–6027. <a href="https://doi.org/10.1021/acs.jpcb.4c01702">doi:10.1021/acs.jpcb.4c01702</a></li>
+    <li id="ref-2">Brehmer, J., de Haan, P., Behrends, S., &amp; Cohen, T. (2023). Geometric Algebra Transformer. <i>Advances in Neural Information Processing Systems (NeurIPS)</i>. <a href="https://arxiv.org/abs/2305.18415">arXiv:2305.18415</a></li>
+    <li id="ref-3">Li, Z., Kovachki, N., Azizzadenesheli, K., Liu, B., Bhattacharya, K., Stuart, A., &amp; Anandkumar, A. (2021). Fourier neural operator for parametric partial differential equations. <i>International Conference on Learning Representations (ICLR)</i>. <a href="https://arxiv.org/abs/2010.08895">arXiv:2010.08895</a></li>
+    <li id="ref-4">Wu, H., Luo, H., Wang, H., Wang, J., &amp; Long, M. (2024). Transolver: A fast transformer solver for PDEs on general geometries. <i>International Conference on Machine Learning (ICML)</i>. <a href="https://arxiv.org/abs/2402.02366">arXiv:2402.02366</a></li>
+    <li id="ref-5">Ewald, P. P. (1921). Die Berechnung optischer und elektrostatischer Gitterpotentiale. <i>Annalen der Physik</i>, 369(3), 253–287. <a href="https://doi.org/10.1002/andp.19213690304">doi:10.1002/andp.19213690304</a></li>
+  </ol>
 </section>
 
 </main>
