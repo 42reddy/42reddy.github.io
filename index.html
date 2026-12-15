@@ -196,6 +196,14 @@ def equi_join(x, y, z):
       <div class="plate"><img src="assets/fno_profiles.png" alt="Velocity profiles of u along x = 0.25 and v along y = 0.25 from the simulation and the neural operator at three Reynolds numbers."></div>
       <figcaption><b>Fig. 3.4</b>Profiles of u along x = 0.25 and v along y = 0.25. The thin boundary layer at the lid is captured; v, which is much smaller, shows small wiggles and a visible offset at Re = 301.</figcaption>
     </figure>
+    <figure>
+      <div class="plate"><img src="assets/fno_overview.svg" alt="Obstacle mask, inlet velocity and viscosity pass through a lifting layer, ten Fourier blocks and a projection to give the two velocity components; the surrogate takes under a second against tens of seconds for the solver."></div>
+      <figcaption><b>Fig. 3.5</b>Architecture of the first experiment, trained on my own NumPy solver data (flow past circular and elliptical obstacles at Re of order one, 10 Fourier blocks, width 32). The FlowBench model above has the same structure with 4 blocks of width 64, takes the signed distance and Reynolds number as input, and also outputs pressure. In that first experiment the surrogate was about 100 times faster than the solver on the same CPU (relative L² error 0.070 on ten cases).</figcaption>
+    </figure>
+    <figure>
+      <div class="plate"><img src="assets/fno_tracers.webp" alt="Animated tracer particles flowing past a cylinder, carried by the solver velocity field on the left and by the neural operator field on the right."></div>
+      <figcaption><b>Fig. 3.6</b>Tracers carried by the solver field (left) and the predicted field (right) in the same first experiment, from the same starting points; the median-error case of the ten. <span class="downloads">Download: <a href="assets/fno_tracers.gif" download>GIF</a> · <a href="assets/fno_tracers.webp" download>WebP</a></span></figcaption>
+    </figure>
   </div>
 
   <div class="method">
