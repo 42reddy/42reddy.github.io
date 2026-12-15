@@ -24,7 +24,7 @@
     <li><a href="#girsanov"><span class="n">01</span><span class="t">Girsanov path reweighting for rare-event dynamics</span><span class="f">Statistical mechanics · M.Sc. thesis</span><span class="y">2025</span></a></li>
     <li><a href="#gatr"><span class="n">02</span><span class="t">Geometric Algebra Transformer for crystals</span><span class="f">Geometric deep learning · Materials Project</span><span class="y">2026</span></a></li>
     <li><a href="#fno"><span class="n">03</span><span class="t">Fourier neural operator for 2D incompressible flow</span><span class="f">Operator learning · CFD</span><span class="y">2025</span></a></li>
-    <li><a href="#transolver"><span class="n">04</span><span class="t">Geometry-aware Transolver for car aerodynamics</span><span class="f">Neural surrogates · ShapeNetCar</span><span class="y">2026</span></a></li>
+    <li><a href="#transolver"><span class="n">04</span><span class="t">Transolver for car aerodynamics</span><span class="f">Neural surrogates · ShapeNetCar</span><span class="y">2026</span></a></li>
     <li><a href="#md"><span class="n">05</span><span class="t">A molecular dynamics engine for liquid benzene</span><span class="f">Scientific computing · C++</span><span class="y">2026</span></a></li>
   </ol>
 </section>
@@ -154,46 +154,47 @@ def equi_join(x, y, z):
   <div class="phead">
     <div class="num">03</div>
     <div><h2>Fourier neural operator for 2D incompressible flow</h2>
-    <p class="tags">Operator learning · Own finite-difference solver · Flow past obstacles</p></div>
+    <p class="tags">Operator learning · FlowBench · Lid-driven cavity with obstacles</p></div>
   </div>
 
   <div class="intro">
     <!-- DESCRIPTION 03 -->
     <div class="description">
       <p>Numerical solution of the incompressible Navier Stokes equations requires many small time steps and repeated pressure solves, which becomes expensive when many geometries or flow conditions must be evaluated. A <a href="https://arxiv.org/abs/2010.08895">Fourier neural operator (FNO)</a><sup class="cite"><a href="#ref-3">[3]</a></sup> instead learns the mapping from the problem setup to the solution. Each of its layers applies learned weights to a truncated set of Fourier modes, which captures global interactions across the domain, while a pointwise convolution carries the local part.</p>
-      <p>Here, the model maps the obstacle mask, inlet velocity and viscosity directly to the steady velocity field around circular and elliptical obstacles. The training data were generated with a finite difference pressure projection solver written in NumPy. On ten evaluation cases, the surrogate reached a relative L² error of 0.070 in velocity and was about 100 times faster than the solver on the same CPU. The vorticity error is considerably larger (0.267), showing that velocity gradients are reproduced less accurately than the velocity itself.</p>
-      <p>This is a comparatively easy prediction problem: all cases are steady, laminar flows at Reynolds numbers of order one, where the solution varies smoothly with the input parameters. The model was not tested at higher Reynolds numbers, where thin boundary layers, flow separation and unsteady vortex shedding would make the task substantially harder, and these results should not be extrapolated to such regimes.</p>
-    </div>
+      <p>Here, the model is trained on the <a href="https://arxiv.org/abs/2409.18032">FlowBench</a><sup class="cite"><a href="#ref-6">[6]</a></sup> lid-driven cavity set: a viscous flow in a square box with a moving lid and a solid obstacle inside it. The model maps the obstacle mask, its signed distance field and the Reynolds number (10 to 1000) to the steady velocity components u and v and the pressure p on a 256 × 256 grid. The 3,000 simulations come from 300 obstacle shapes in three families (harmonic, NURBS and skeleton shapes), each run at ten Reynolds numbers. The split is made by shape (240 training, 30 validation, 30 test), so every test geometry is unseen.</p>
+      <p>On the 300 test samples the mean relative L² error, taken over the fluid region, is 0.029 for u, 0.038 for v and 0.073 for p. Pressure is the hardest field, and its error grows with the Reynolds number, from 0.036 for Re below 100 to 0.127 above 400, where the flow develops secondary vortices and thin boundary layers. The prediction is not exactly divergence free: its RMS divergence is 0.081, about seven times that of the simulation (0.012). The vorticity error is 0.069, and the mean predicted speed inside the obstacle, where it should be zero, is 0.002.</p>
+      </div>
     <dl class="spec">
-      <div><dt>Input</dt><dd>Obstacle mask, inlet velocity, viscosity on a 128 × 256 grid</dd></div>
-      <div><dt>Output</dt><dd>Velocity field (u, v)</dd></div>
-      <div><dt>Data</dt><dd>Pressure projection solver written in NumPy; circular and elliptical obstacles; Re ≲ 1.4</dd></div>
-      <div><dt>Model</dt><dd>10 Fourier blocks, width 32, 64 modes; 42.0 M parameters</dd></div>
+      <div><dt>Input</dt><dd>Obstacle mask, signed distance, log Reynolds number on a 256 × 256 grid</dd></div>
+      <div><dt>Output</dt><dd>Velocity (u, v) and pressure p</dd></div>
+      <div><dt>Data</dt><dd>FlowBench LDC_NS_2D: 3,000 steady simulations, 300 shapes at 10 Reynolds numbers, Re 10 to 1000</dd></div>
+      <div><dt>Model</dt><dd>4 Fourier blocks, width 64, 16 modes; 8.4 M parameters</dd></div>
+      <div><dt>Training</dt><dd>50 epochs, AdamW, cosine learning rate, batch size 16; test shapes unseen</dd></div>
     </dl>
   </div>
 
   <div class="stats">
-    <div><strong>0.070</strong><span>relative L² error, velocity, 10 evaluation cases</span></div>
-    <div><strong>0.267</strong><span>relative vorticity error</span></div>
-    <div><strong>≈ 100×</strong><span>faster than the NumPy solver, both on the same CPU</span></div>
+    <div><strong>0.029 · 0.038</strong><span>relative L² error in u and v, 300 test samples</span></div>
+    <div><strong>0.073</strong><span>relative L² error in pressure (0.036 below Re 100, 0.127 above Re 400)</span></div>
+    <div><strong>0.069</strong><span>relative vorticity error</span></div>
   </div>
 
   <div class="figures">
     <figure>
-      <div class="plate"><img src="assets/fno_overview.svg" alt="Obstacle mask, inlet velocity and viscosity pass through a lifting layer, ten Fourier blocks and a projection to give the two velocity components; the surrogate takes under a second against tens of seconds for the solver."></div>
-      <figcaption><b>Fig. 3.1</b>The surrogate at a glance: it maps the problem setup straight to the steady velocity field, skipping the 12,000 time steps of the solver. Timings are for one case on a laptop CPU.</figcaption>
+      <div class="plate"><img src="assets/fno_fields.png" alt="Streamwise velocity u, cross-stream velocity v and pressure p from the simulation and the neural operator, with absolute error, for the median test sample."></div>
+      <figcaption><b>Fig. 3.1</b>The median test sample (Re = 327): simulation, prediction and absolute error for u, v and p. Colour scales are set per panel. The pressure prediction is visibly noisier than the velocity, with some of its largest errors close to the obstacle.</figcaption>
     </figure>
     <figure>
-      <div class="plate"><img src="assets/fno_tracers.webp" alt="Animated tracer particles flowing past a cylinder, carried by the solver velocity field on the left and by the neural operator field on the right."></div>
-      <figcaption><b>Fig. 3.2</b>Tracers carried by the solver field (left) and the predicted field (right), from the same starting points; the median-error case of the ten. <span class="downloads">Download: <a href="assets/fno_tracers.gif" download>GIF</a> · <a href="assets/fno_tracers.webp" download>WebP</a></span></figcaption>
+      <div class="plate"><img src="assets/fno_streamlines.png" alt="Speed and streamlines from the simulation and the neural operator at Reynolds numbers of about 10, 300 and 1000."></div>
+      <figcaption><b>Fig. 3.2</b>Speed and streamlines at Re ≈ 10, 300 and 1000, simulation above and prediction below. The corner and wake vortices are reproduced at all three; the prediction is slightly less clean in the small low-speed corner regions.</figcaption>
     </figure>
     <figure>
-      <div class="plate"><img src="assets/fno_fields.png" alt="Streamwise velocity u from the solver and the neural operator with absolute error, for the best, median and worst of ten cases."></div>
-      <figcaption><b>Fig. 3.3</b>Streamwise velocity u for the best, median and worst of the ten evaluation cases, ranked by the error on both components. Colour scales are set per row.</figcaption>
+      <div class="plate"><img src="assets/fno_error_re.png" alt="Relative L² error of u, v and p for each test sample against Reynolds number, on logarithmic axes."></div>
+      <figcaption><b>Fig. 3.3</b>Relative L² error of every test sample against Reynolds number. The error in u and v rises slowly, while that in p rises by about a factor of three across the range.</figcaption>
     </figure>
     <figure>
-      <div class="plate"><img src="assets/fno_fields_v.png" alt="Cross-stream velocity v from the solver and the neural operator with absolute error, for the same three cases."></div>
-      <figcaption><b>Fig. 3.4</b>Cross-stream velocity v for the same three cases, red upward and blue downward. Its relative error is several times that of u. In the error column the darkest shade means 25 % of the row maximum or more.</figcaption>
+      <div class="plate"><img src="assets/fno_profiles.png" alt="Velocity profiles of u along x = 0.25 and v along y = 0.25 from the simulation and the neural operator at three Reynolds numbers."></div>
+      <figcaption><b>Fig. 3.4</b>Profiles of u along x = 0.25 and v along y = 0.25. The thin boundary layer at the lid is captured; v, which is much smaller, shows small wiggles and a visible offset at Re = 301.</figcaption>
     </figure>
   </div>
 
@@ -206,12 +207,11 @@ def equi_join(x, y, z):
       <p>Learned complex weights act on the retained Fourier modes; a pointwise convolution carries the local part.</p>
     </div>
     <div>
-<pre><code>x_ft = torch.fft.rfft2(x, norm="ortho")
-out_ft[:, :, :self.modes, :self.modes] = torch.einsum(
-    "bixy,ioxy->boxy",
-    x_ft[:, :, :self.modes, :self.modes], self.weights)
+<pre><code>x_ft = torch.fft.rfft2(x)
+out_ft[:, :, :m, :m] = self.compl_mul2d(x_ft[:, :, :m, :m], self.weights_pos)
+out_ft[:, :, -m:, :m] = self.compl_mul2d(x_ft[:, :, -m:, :m], self.weights_neg)
 
-return torch.fft.irfft2(out_ft, s=(H, W), norm="ortho") + self.w(x)</code></pre>
+return torch.fft.irfft2(out_ft, s=(H, W)) + self.w(x)</code></pre>
       <p class="src">FNO.py (condensed)</p>
     </div>
   </div>
@@ -221,7 +221,7 @@ return torch.fft.irfft2(out_ft, s=(H, W), norm="ortho") + self.w(x)</code></pre>
 <section class="project" id="transolver">
   <div class="phead">
     <div class="num">04</div>
-    <div><h2>Geometry-aware Transolver for car aerodynamics</h2>
+    <div><h2>Transolver for car aerodynamics</h2>
     <p class="tags">Neural PDE surrogate · ShapeNet-Car · Physics attention</p></div>
   </div>
 
@@ -230,21 +230,22 @@ return torch.fft.irfft2(out_ft, s=(H, W), norm="ortho") + self.w(x)</code></pre>
     <div class="description">
       <p>Aerodynamic simulation data are typically defined on large, unstructured meshes, on which standard self attention is impractical because its cost grows quadratically with the number of points. The <a href="https://arxiv.org/abs/2402.02366">Transolver</a><sup class="cite"><a href="#ref-4">[4]</a></sup> architecture addresses this through Physics-Attention. Each point is softly assigned to a small set of learned slices, intended to group points in similar physical states, irrespective of their position on the mesh. The features in each slice are aggregated, as a weighted average, into a single physics aware token. Attention is computed among these tokens, and the result is mapped back to the points with the same assignment weights, a step known as deslicing.</p>
       <p>For N points, M slices and C channels, this costs O(NMC + M²C), which is linear in the number of points when M is fixed and much smaller than N.</p>
-      <p>This formulation is well suited to the ShapeNetCar data, where each case is an irregular point cloud covering both the car surface and the surrounding air. No regular grid or interpolation is needed, and 6,144 points are summarised by 96 tokens in each attention head. Since all cases share the same inflow condition and differ only in shape, the model is further supplied with geometric information: a shared geometry context that the tokens attend to, and local ball queries that describe the neighbourhood of each point. The ball queries are computed by a pairwise distance search, so the full model, unlike Physics Attention itself, does not scale linearly with the number of points.</p>
+      <p>This formulation is well suited to the ShapeNetCar data, where each case is an irregular point cloud covering both the car surface and the surrounding air. No regular grid or interpolation is needed, and roughly 32,000 mesh points are summarised by 32 tokens in each attention head. The model and data processing follow the official benchmark, and the model was trained for 60 epochs instead of the 200 used in the paper.</p>
     </div>
     <dl class="spec">
-      <div><dt>Input</dt><dd>Point cloud with signed distance and direction (6,144 points per car)</dd></div>
+      <div><dt>Input</dt><dd>Point cloud with signed distance and direction (all mesh points, about 32,000 per car)</dd></div>
       <div><dt>Output</dt><dd>Velocity field and surface pressure</dd></div>
-      <div><dt>Model</dt><dd>12 blocks, 8 heads, 96 slices, multi-scale ball queries; 35.6 M parameters</dd></div>
+      <div><dt>Model</dt><dd>8 blocks, 8 heads, 32 slices; 3.86 M parameters</dd></div>
       <div><dt>Split</dt><dd>789 training cars, 100 held out test cars</dd></div>
-      <div><dt>Builds on</dt><dd>Transolver (Wu et al., ICML 2024) and NVIDIA PhysicsNeMo GeoTransolver, re-implemented in PyTorch</dd></div>
+      <div><dt>Training</dt><dd>60 epochs, batch size 1, on a single T4 GPU</dd></div>
+      <div><dt>Builds on</dt><dd>Transolver (Wu et al., ICML 2024), model ported from the official implementation</dd></div>
     </dl>
   </div>
 
   <div class="stats">
-    <div><strong>10.6 %</strong><span>surface-pressure relative L², mean of 100 test cars</span></div>
-    <div><strong>5.4 %</strong><span>velocity relative L²</span></div>
-    <div><strong>0.940</strong><span>Spearman rank correlation of drag coefficient</span></div>
+    <div><strong>7.9 %</strong><span>surface-pressure relative L², mean of 100 test cars (paper: 7.5 %)</span></div>
+    <div><strong>2.6 %</strong><span>velocity relative L² (paper: 2.1 %)</span></div>
+    <div><strong>0.988</strong><span>Spearman rank correlation of drag coefficient (paper: 0.994)</span></div>
   </div>
 
   <div class="figures">
@@ -260,28 +261,25 @@ return torch.fft.irfft2(out_ft, s=(H, W), norm="ortho") + self.w(x)</code></pre>
     </figure>
     <figure>
       <div class="plate"><img src="assets/car_stats.svg" alt="Predicted against true drag coefficient, and histogram of per-car pressure error."></div>
-      <figcaption><b>Fig. 4.2</b>All 100 test cars. Drag is pressure (form) drag integrated over a reconstructed surface; the data contain no wall-shear stress.</figcaption>
+      <figcaption><b>Fig. 4.2</b>All 100 test cars. Drag is computed from the surface fields on the solver mesh, following the Transolver benchmark. Mean relative drag error is 1.4 % (paper: 1.0 %).</figcaption>
     </figure>
   </div>
 
   <div class="method">
     <div>
       <h3>Slice, attend, deslice</h3>
-      <p>N points are pooled into S ≪ N learned tokens. Attention runs among tokens and against a geometry context, a learned gate mixes the two, and the same weights map the result back to the points.</p>
+      <p>N points are pooled into S ≪ N learned tokens. Attention runs among the tokens only, and the same weights map the result back to the points.</p>
     </div>
     <div>
-<pre><code>slice_weights, slice_token = _slice_encode(x_mid, fx_mid, ...)
+<pre><code>slice_weights = self.softmax(self.in_project_slice(x_mid) / self.temperature)
+slice_norm    = slice_weights.sum(2)
+slice_token   = torch.einsum("bhnc,bhng->bhgc", fx_mid, slice_weights)
+slice_token  /= (slice_norm + 1e-5)[..., None]
 
-q = self.to_q(slice_token)
-k, v      = self.to_k(slice_token), self.to_v(slice_token)
-self_out  = (q @ k.transpose(-1, -2) * self.scale).softmax(-1) @ v
-cross_out = (q @ self.to_k_ctx(context).transpose(-1, -2)
-             * self.scale).softmax(-1) @ self.to_v_ctx(context)
-
-w   = torch.sigmoid(self.mix_gate)
-out = torch.einsum("bhsd,bhns->bhnd",
-                   w * self_out + (1 - w) * cross_out, slice_weights)</code></pre>
-      <p class="src">geotransolver/geotransolver.py (condensed)</p>
+q, k, v = self.to_q(slice_token), self.to_k(slice_token), self.to_v(slice_token)
+attn    = self.softmax((q @ k.transpose(-1, -2)) * self.scale)
+out     = torch.einsum("bhgc,bhng->bhnc", attn @ v, slice_weights)</code></pre>
+      <p class="src">transolver.py (condensed)</p>
     </div>
   </div>
 </section>
@@ -367,6 +365,7 @@ B_step(sys, dt_half);        // half kick</code></pre>
     <li id="ref-3">Li, Z., Kovachki, N., Azizzadenesheli, K., Liu, B., Bhattacharya, K., Stuart, A., &amp; Anandkumar, A. (2021). Fourier neural operator for parametric partial differential equations. <i>International Conference on Learning Representations (ICLR)</i>. <a href="https://arxiv.org/abs/2010.08895">arXiv:2010.08895</a></li>
     <li id="ref-4">Wu, H., Luo, H., Wang, H., Wang, J., &amp; Long, M. (2024). Transolver: A fast transformer solver for PDEs on general geometries. <i>International Conference on Machine Learning (ICML)</i>. <a href="https://arxiv.org/abs/2402.02366">arXiv:2402.02366</a></li>
     <li id="ref-5">Ewald, P. P. (1921). Die Berechnung optischer und elektrostatischer Gitterpotentiale. <i>Annalen der Physik</i>, 369(3), 253–287. <a href="https://doi.org/10.1002/andp.19213690304">doi:10.1002/andp.19213690304</a></li>
+    <li id="ref-6">Tali, R., Rabeh, A., Yang, C.-H., et al. (2024). FlowBench: A large scale benchmark for flow simulation over complex geometries. <a href="https://arxiv.org/abs/2409.18032">arXiv:2409.18032</a></li>
   </ol>
 </section>
 
