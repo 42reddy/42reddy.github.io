@@ -48,8 +48,8 @@ def save(fig, name):
 def girsanov():
     """Overdamped Langevin, double well. Simulate a low barrier, reweight to a high one,
     check against a direct simulation of the high barrier."""
-    kT, xi, dt = 0.001 * 8.314462618 * 300, 50.0, 0.01          # kJ/mol, 1/ps, ps (m = 1)
-    k_sim, k_tar = 3.0, 7.5                                     # V(x) = k (x^2 - 1)^2
+    kT, xi, dt = 1.0, 20.0, 0.01                                # reduced units: energies in kT (m = 1)
+    k_sim, k_tar = 1.2, 3.0                                     # V(x) = k (x^2 - 1)^2
     sigma = np.sqrt(2 * kT / xi)
     grad = lambda x, k: 4 * k * x * (x * x - 1)
 
@@ -86,7 +86,7 @@ def girsanov():
         keep = C.sum(1) > 0
         C = C[np.ix_(keep, keep)]
         lam = np.sort(np.linalg.eigvals(C / C.sum(1, keepdims=True)).real)
-        return -lag / np.log(lam[-2])                           # in frames = ps (stride 100 x 0.01 ps)
+        return -lag / np.log(lam[-2])                           # in frames = time units (stride 100 x dt 0.01)
 
     X, L = run(k_sim, reweight_to=k_tar)
     X_ref, _ = run(k_tar, seed=1)
@@ -103,7 +103,7 @@ def girsanov():
     xs = np.linspace(-1.65, 1.65, 300)
     a.plot(xs, k_sim * (xs ** 2 - 1) ** 2, color=ORANGE, label="simulated")
     a.plot(xs, k_tar * (xs ** 2 - 1) ** 2, color=BLUE, label="target")
-    a.set(title="Potentials", xlabel="x", ylabel="V(x)  [kJ/mol]", ylim=(0, 16))
+    a.set(title="Potentials", xlabel="x", ylabel="V(x)  [kT]", ylim=(0, 6.4))
     a.legend(loc="upper center")
 
     h_sim, _ = np.histogram(X, edges, density=True)
@@ -120,7 +120,7 @@ def girsanov():
     c.plot(lags, t_sim, "o-", color=ORANGE, ms=4, label="simulated")
     c.plot(lags, t_rew, "o-", color=BLUE, ms=4, label="reweighted")
     c.plot(lags, t_ref, "--", color=INK, lw=1.2, label="direct target run")
-    c.set(title="Slowest implied timescale", xlabel="lag time [ps]", ylabel="t₂ [ps]")
+    c.set(title="Slowest implied timescale", xlabel="lag time [time units]", ylabel="t₂ [time units]")
     c.set_ylim(0, max(max(t_rew), max(t_ref)) * 1.45)
     c.legend(loc="upper left", fontsize=7.5)
     save(fig, "girsanov.svg")
